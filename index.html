@@ -1,17 +1,85 @@
-<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>침묵의 갱도</title>
-<style>html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:'Malgun Gothic',sans-serif;color:#b33}
-#ui{position:fixed;inset:0;pointer-events:none}#hud{position:absolute;left:16px;bottom:16px;color:#ccc;font-size:14px;text-shadow:0 0 4px #000}
-#msg{position:absolute;top:12%;width:100%;text-align:center;color:#ddd;font-size:20px;text-shadow:0 0 8px #000}
-#lob{position:absolute;top:14px;left:14px;color:#dcb;font-size:14px;line-height:1.7;text-shadow:0 0 4px #000;background:#0008;padding:10px 14px;border-left:3px solid #a22;display:none}
-#log{position:absolute;right:14px;bottom:14px;width:340px;color:#ddd;font-size:13px;text-shadow:0 0 3px #000;text-align:left}
-#chat{position:fixed;right:14px;bottom:200px;width:340px;display:none;background:#000c;color:#fff;border:1px solid #a22;padding:6px;pointer-events:auto}
-#menu{position:fixed;inset:0;background:#000d;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#ccc;cursor:pointer;z-index:5}
-#menu h1{color:#a11;font-size:48px;letter-spacing:8px}#vig{position:absolute;inset:0;background:radial-gradient(transparent 40%,#000 100%)}
-#red{position:absolute;inset:0;background:#f00;opacity:0}#grain{position:absolute;inset:0;opacity:.07;mix-blend-mode:overlay}</style></head><body>
-<div id="ui"><div id="vig"></div><canvas id="grain"></canvas><div id="red"></div><div id="msg"></div><div id="lob"></div><div id="hud"></div><div id="log"></div></div>
-<input id="chat" placeholder="채팅 입력 후 Enter">
-<div id="menu"><h1>침묵의 갱도</h1><p>하데스 관측소 — 공포 탐사 협동 게임</p><p>WASD 이동 · Shift 달리기 · F 손전등 · Enter 채팅 · V 음성<br>헤드폰 필수 · 클릭하여 대기실 입장</p></div>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="./main.js"></script>
-</body></html>
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#07080a" />
+    <meta name="description" content="침묵의 갱도 — 지하 관측소에서 살아남는 1~4인 협동 공포 게임" />
+    <title>침묵의 갱도 · Silent Shaft</title>
+  </head>
+  <body>
+    <div id="viewport"></div>
+
+    <div id="fx-grain"></div>
+    <div id="fx-vignette"></div>
+    <div id="fx-danger"></div>
+    <div id="fx-flash"></div>
+
+    <div id="hud" class="hidden">
+      <div id="hud-objective">
+        <span class="obj-label">목표</span>
+        <span id="obj-text">—</span>
+      </div>
+      <div id="hud-top-right">
+        <div class="meter-row">
+          <span class="meter-label">손전등</span>
+          <div class="meter"><div id="battery-fill"></div></div>
+        </div>
+        <div class="meter-row">
+          <span class="meter-label">정신</span>
+          <div class="meter sanity"><div id="sanity-fill"></div></div>
+        </div>
+        <div id="hud-keys"><span id="key-count">0</span> / 3</div>
+      </div>
+      <div id="crosshair"></div>
+      <div id="prompt" class="hidden"></div>
+      <div id="subtitle"></div>
+      <div id="chatlog"></div>
+      <div id="chatbar" class="hidden">
+        <input id="chatinput" maxlength="120" autocomplete="off" spellcheck="false" />
+      </div>
+      <div id="netstatus"></div>
+    </div>
+
+    <div id="lobby-ui" class="hidden">
+      <div class="panel-title">대기실 · STAGING AREA</div>
+      <div id="lobby-info"></div>
+      <div class="lobby-keys">
+        <span><b>WASD</b> 이동</span><span><b>Q / E</b> 칠판 넘기기</span><span><b>Enter</b> 채팅</span><span><b>V</b> 마이크</span>
+      </div>
+    </div>
+
+    <div id="overlay">
+      <div id="boot">
+        <h1 class="title">침묵의 갱도</h1>
+        <div class="title-sub">SILENT SHAFT · 하데스 관측소</div>
+        <div class="boot-bar"><div id="boot-fill"></div></div>
+        <div id="boot-text">지하 시설을 준비하는 중…</div>
+      </div>
+
+      <div id="menu" class="hidden">
+        <h1 class="title small">침묵의 갱도</h1>
+        <div class="title-sub">SILENT SHAFT · 하데스 관측소</div>
+        <div class="menu-buttons">
+          <button data-act="single" class="btn primary">싱글 플레이 · 아버지의 목소리</button>
+          <button data-act="coop" class="btn">멀티 플레이 · 구조탐사대 (최대 4인)</button>
+          <button data-act="howto" class="btn ghost">조작 방법</button>
+          <button data-act="settings" class="btn ghost">설정</button>
+        </div>
+        <div class="footnote">헤드폰 사용을 권장합니다 · 소리가 당신을 죽입니다</div>
+      </div>
+
+      <div id="panel" class="hidden">
+        <div class="panel-inner">
+          <h2 id="panel-title"></h2>
+          <div id="panel-body"></div>
+          <div class="panel-actions"><button class="btn" data-act="close">닫기</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="loading" class="hidden"><div class="spinner"></div><span id="loading-text">불러오는 중…</span></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

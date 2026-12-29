@@ -1,0 +1,19 @@
+{
+  "name": "silent-shaft-horror",
+  "private": true,
+  "version": "3.0.0",
+  "type": "module",
+  "description": "Silent Shaft - a co-op / single player survival horror in the browser (Three.js)",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 4173"
+  },
+  "dependencies": {
+    "peerjs": "^1.5.4",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "vite": "^5.4.11"
+  }
+}
